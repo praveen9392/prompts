@@ -5,7 +5,7 @@ A reusable prompt-based UX design skill for turning product ideas and requiremen
 ## Folder structure
 
 ```text
-World-class UX & product prototype designer/
+Product Prototype Designer/
 │
 ├── prompt.md
 ├── README.md
