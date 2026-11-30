@@ -209,7 +209,7 @@ Describe the tasks users need to complete. The UX skill can determine the best s
 
 ## Final instruction to the UX skill
 
-Use the attached `prompt.md` as the design and implementation standard. Treat this brief as the source of truth for the product requirements.
+Use the attached `SKILL.md` as the design and implementation standard. Treat this brief as the source of truth for the product requirements.
 
 Research the relevant domain and existing user experiences where research tools are available. Separate verified findings from assumptions and design hypotheses.
 

@@ -301,7 +301,7 @@ The experience should support quick daily use as well as deeper review over time
 
 ## Final instruction to the UX skill
 
-Use the attached `prompt.md` as the design and implementation standard. Treat this Life brief as the source of truth for the product requirements.
+Use the attached `SKILL.md` as the design and implementation standard. Treat this Life brief as the source of truth for the product requirements.
 
 Research relevant products and common user experiences where current research tools are available. Identify recurring user frustrations and opportunities to make the experience better. Separate verified findings from assumptions and design hypotheses.
 

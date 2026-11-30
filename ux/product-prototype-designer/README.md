@@ -5,26 +5,27 @@ A reusable prompt-based UX design skill for turning product ideas and requiremen
 ## Folder structure
 
 ```text
-Product Prototype Designer/
+product-prototype-designer/
 │
-├── prompt.md
+├── SKILL.md
 ├── README.md
-├── requirement_template.md
-└── requirement_template_example.md
+└── templates/
+    ├── requirement_template.md
+    └── requirement_template_example.md
 ```
 
 | File | Purpose |
 |---|---|
-| `prompt.md` | The main skill instructions. It defines how the AI should think, research, design, prototype, and review the product. |
-| `requirement_template.md` | A blank, reusable template to describe any new product. Make a copy of this file for each project. |
-| `requirement_template_example.md` | A completed example brief for the **Life** productivity application. Use it as a reference for the level of detail expected. |
+| `SKILL.md` | The main skill instructions. It defines how the AI should think, research, design, prototype, and review the product. |
+| `templates/requirement_template.md` | A blank, reusable template to describe any new product. Make a copy of this file for each project. |
+| `templates/requirement_template_example.md` | A completed example brief for the **Life** productivity application. Use it as a reference for the level of detail expected. |
 | `README.md` | This guide. It explains how to use the files together. |
 
 ## How to use the skill
 
 ### Step 1 — Load the skill instructions
 
-Use `prompt.md` as the main instruction file for your UX skill or AI agent.
+Use `SKILL.md` as the main instruction file for your UX skill or AI agent.
 
 Depending on the tool you use, this may mean adding it as the skill's instruction file, system instructions, project instructions, or attaching it as a reference document.
 
@@ -34,7 +35,7 @@ Do this once when setting up the skill. You do not need to paste the entire prom
 
 For each new project:
 
-1. Make a copy of `requirement_template.md`.
+1. Make a copy of `templates/requirement_template.md`.
 2. Rename the copy to something meaningful, such as `my_product_requirements.md`.
 3. Fill in the details you know.
 4. Leave unknown items as `Not decided — recommend the best approach`.
@@ -44,7 +45,7 @@ Do not spend time specifying screen layouts, button positions, colours, or navig
 
 ### Step 3 — Use the Life example as a reference
 
-Open `requirement_template_example.md` to see a completed example.
+Open `templates/requirement_template_example.md` to see a completed example.
 
 It demonstrates how a product idea can be described without dictating the UI. It is an example brief, not a second blank template. Replace it with a new example or rename it to `product_requirement_example.md` if you prefer the filename to state that more clearly.
 
@@ -55,7 +56,7 @@ A typical request to the skill can be as simple as:
 > Use the attached World-class UX & Product Prototype Designer instructions. Treat the attached product requirement document as the source of truth. Research the relevant product domain, identify user needs and opportunities, and create the complete product experience and working prototype. State assumptions where details are missing.
 
 Provide both:
-- The skill instructions (`prompt.md`), if they are not already loaded by your tool.
+- The skill instructions (`SKILL.md`), if they are not already loaded by your tool.
 - The completed project requirement brief.
 
 ### Step 5 — Review the deliverables
