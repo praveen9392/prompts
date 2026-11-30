@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: prompt-skills-mcp
+    name: shakthi-mcp
     runtime: docker
     dockerfilePath: Dockerfile
     plan: free

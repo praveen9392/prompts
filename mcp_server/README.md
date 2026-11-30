@@ -1,4 +1,4 @@
-# Prompt Skills MCP Server
+# Shakthi MCP Server
 
 A remote MCP (Model Context Protocol) server that exposes all reusable skills from this repository to AI coding assistants (Claude Code, Antigravity, Windsurf, Devin) via standard **SSE (Server-Sent Events)**.
 
@@ -64,8 +64,8 @@ Once deployed, add the server to your agent's MCP configuration:
 ```json
 {
   "mcpServers": {
-    "prompt-skills": {
-      "url": "https://<your-render-subdomain>.onrender.com/sse"
+    "shakthi-mcp": {
+      "url": "https://shakthi-mcp.onrender.com/sse"
     }
   }
 }
@@ -75,8 +75,8 @@ Once deployed, add the server to your agent's MCP configuration:
 ```json
 {
   "mcpServers": {
-    "prompt-skills": {
-      "url": "https://<your-render-subdomain>.onrender.com/sse"
+    "shakthi-mcp": {
+      "url": "https://shakthi-mcp.onrender.com/sse"
     }
   }
 }

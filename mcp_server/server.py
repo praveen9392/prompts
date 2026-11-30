@@ -31,7 +31,7 @@ EXCLUDED_DIRS = {
 }
 
 mcp = MCPServer(
-    name="prompt-skills-hub",
+    name="shakthi-mcp",
     version="1.0.0",
     description="Central MCP Hub for Architecture, Engineering, QA, UX, Docs, and MAO skills.",
 )
@@ -282,7 +282,7 @@ async def health_check(request: Any) -> JSONResponse:
     """Health check endpoint for Render."""
     return JSONResponse({
         "status": "healthy",
-        "service": "prompt-skills-hub",
+        "service": "shakthi-mcp",
         "total_skills": len(SKILLS_REGISTRY),
     })
 
@@ -294,7 +294,7 @@ async def root_index(request: Any) -> Response:
     html = f"""<!DOCTYPE html>
 <html>
 <head>
-    <title>Prompt Skills MCP Server</title>
+    <title>Shakthi MCP Server</title>
     <style>
         body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; max-width: 800px; margin: 40px auto; padding: 0 20px; color: #24292e; }}
         h1 {{ color: #0366d6; }}
@@ -304,7 +304,7 @@ async def root_index(request: Any) -> Response:
     </style>
 </head>
 <body>
-    <h1>Prompt Skills MCP Server <span class="badge">Active</span></h1>
+    <h1>Shakthi MCP Server <span class="badge">Active</span></h1>
     <p>Central MCP Hub providing <strong>{len(SKILLS_REGISTRY)} skills</strong> across categories: <code>{', '.join(categories)}</code>.</p>
 
     <h2>Endpoints</h2>
@@ -317,7 +317,7 @@ async def root_index(request: Any) -> Response:
     <p>Add this to your client configuration (Claude Code, Antigravity, Windsurf, Devin):</p>
     <pre><code>{{
   "mcpServers": {{
-    "prompt-skills": {{
+    "shakthi-mcp": {{
       "url": "https://&lt;your-render-service&gt;.onrender.com/sse"
     }}
   }}

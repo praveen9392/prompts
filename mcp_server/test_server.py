@@ -99,12 +99,13 @@ def test_http_routes():
     assert r_health.status_code == 200
     data = r_health.json()
     assert data["status"] == "healthy"
+    assert data["service"] == "shakthi-mcp"
     assert data["total_skills"] >= 13
 
     # Root welcome page
     r_root = client.get("/")
     assert r_root.status_code == 200
-    assert "Prompt Skills MCP Server" in r_root.text
+    assert "Shakthi MCP Server" in r_root.text
 
     # SSE endpoint streaming response
     with client.stream("GET", "/sse") as response:
