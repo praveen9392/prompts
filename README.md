@@ -18,6 +18,7 @@ A central library of reusable AI skills, grouped by category. Each skill is a fo
 | `engineering` | safe-feature-implementation, refactor, clean-production-python |
 | `qa` | qa-human-reviewer, feature-sanity-check, red-green-feature |
 | `ux` | existing-product-audit-and-redesign, product-prototype-designer |
+| `ui` | cinematic-website-experience, immersive-3d-website-experience, dynamic-interactive-ui, minimalist-clean-ui, motion-animated-ui, bento-grid-modular-ui, ai-native-conversational-ui, editorial-typography-driven-ui, data-visualization-dashboard-ui, gamified-experiential-ui |
 | `documentation` | use-case-learning-guide, feature-data-to-flowchart, issues-to-flowchart |
 
 ## Add skills to a project

@@ -16,19 +16,22 @@ from server import (
 
 
 def test_skills_registry_loaded():
-    """Verify all 13 skills are discovered across all categories."""
-    assert len(SKILLS_REGISTRY) >= 13
+    """Verify all 23 skills are discovered across all categories."""
+    assert len(SKILLS_REGISTRY) >= 23
     assert "clean-production-python" in SKILLS_REGISTRY
     assert "principal-software-architect" in SKILLS_REGISTRY
     assert "agent-team-orchestration" in SKILLS_REGISTRY
     assert "existing-product-audit-and-redesign" in SKILLS_REGISTRY
     assert "qa-human-reviewer" in SKILLS_REGISTRY
+    assert "cinematic-website-experience" in SKILLS_REGISTRY
+    assert "immersive-3d-website-experience" in SKILLS_REGISTRY
+    assert "ai-native-conversational-ui" in SKILLS_REGISTRY
 
 
 def test_list_skills():
     """Test list_skills tool with and without category filtering."""
     all_skills = list_skills()
-    assert len(all_skills) >= 13
+    assert len(all_skills) >= 23
 
     eng_skills = list_skills(category="engineering")
     assert len(eng_skills) >= 3
@@ -38,6 +41,13 @@ def test_list_skills():
 
     qa_skills = list_skills(category="qa")
     assert any(s["name"] == "qa-human-reviewer" for s in qa_skills)
+
+    ui_skills = list_skills(category="ui")
+    assert len(ui_skills) == 10
+    ui_names = [s["name"] for s in ui_skills]
+    assert "cinematic-website-experience" in ui_names
+    assert "bento-grid-modular-ui" in ui_names
+    assert "gamified-experiential-ui" in ui_names
 
 
 def test_search_skills():
