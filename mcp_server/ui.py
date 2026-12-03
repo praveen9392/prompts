@@ -212,9 +212,17 @@ def render_home_page(base_url: str, skills: List[Dict[str, Any]]) -> str:
       max-width: 64ch;
     }}
 
+    .stage-layout {{
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 16px;
+      align-items: stretch;
+    }}
+
     .stage-shell {{
       position: relative;
-      height: clamp(460px, 62vh, 620px);
+      height: clamp(440px, 60vh, 580px);
+      min-width: 0;
       border-radius: var(--radius);
       border: 1px solid var(--border);
       background:
@@ -323,32 +331,43 @@ def render_home_page(base_url: str, skills: List[Dict[str, Any]]) -> str:
       border-radius: 8px;
     }}
 
-    /* Floating Overview Card (Top-Right / Bottom on mobile) */
+    /* Domain Overview Panel (Dedicated column on desktop, stacked cleanly below on tablet/mobile) */
     .hud-inspector {{
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      bottom: 14px;
-      width: min(330px, calc(100% - 28px));
-      z-index: 12;
-      background: rgba(10, 15, 28, 0.86);
-      backdrop-filter: blur(14px);
+      height: clamp(440px, 60vh, 580px);
+      background: var(--bg-solid);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: var(--radius);
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      min-width: 0;
     }}
 
-    @media (max-width: 820px) {{
+    @media (max-width: 980px) {{
+      .stage-layout {{
+        grid-template-columns: 1fr;
+      }}
       .stage-shell {{
-        height: 400px;
+        height: clamp(340px, 50vh, 460px);
       }}
       .hud-inspector {{
-        position: static;
-        width: 100%;
-        margin-top: 14px;
-        max-height: 320px;
+        height: auto;
+        max-height: 360px;
+      }}
+    }}
+
+    @media (max-width: 600px) {{
+      .stage-shell {{
+        height: clamp(300px, 46vh, 390px);
+      }}
+      .hud-controls {{
+        top: 10px;
+        left: 10px;
+        right: 10px;
+      }}
+      .hud-btn {{
+        font-size: 11px;
+        padding: 5px 8px;
       }}
       .hud-hint {{
         display: none;
@@ -674,18 +693,20 @@ def render_home_page(base_url: str, skills: List[Dict[str, Any]]) -> str:
         </div>
       </div>
 
-      <div class="stage-shell" id="stage-shell">
-        <canvas id="constellation-canvas" aria-label="Interactive 3D diagram of Shakthi MCP skill categories"></canvas>
-        <div id="labels-layer" aria-hidden="true"></div>
+      <div class="stage-layout">
+        <div class="stage-shell" id="stage-shell">
+          <canvas id="constellation-canvas" aria-label="Interactive 3D diagram of Shakthi MCP skill categories"></canvas>
+          <div id="labels-layer" aria-hidden="true"></div>
 
-        <div class="hud-controls">
-          <button type="button" class="hud-btn active" id="btn-auto-orbit">Auto-Orbit: On</button>
-          <button type="button" class="hud-btn" id="btn-zoom-in">Zoom +</button>
-          <button type="button" class="hud-btn" id="btn-zoom-out">Zoom &minus;</button>
-          <button type="button" class="hud-btn" id="btn-reset-cam">Reset View</button>
+          <div class="hud-controls">
+            <button type="button" class="hud-btn active" id="btn-auto-orbit">Auto-Orbit: On</button>
+            <button type="button" class="hud-btn" id="btn-zoom-in">Zoom +</button>
+            <button type="button" class="hud-btn" id="btn-zoom-out">Zoom &minus;</button>
+            <button type="button" class="hud-btn" id="btn-reset-cam">Reset View</button>
+          </div>
+
+          <div class="hud-hint">Drag to rotate 360&deg; &middot; Scroll to zoom &middot; Click any domain node to inspect</div>
         </div>
-
-        <div class="hud-hint">Drag to rotate 360&deg; &middot; Scroll to zoom &middot; Click any domain node to inspect</div>
 
         <aside class="hud-inspector" id="hud-inspector" aria-label="Selected domain overview">
           <div class="inspector-head">
@@ -1102,6 +1123,14 @@ def render_home_page(base_url: str, skills: List[Dict[str, Any]]) -> str:
         domainNodes.push({{ id: cat.id, mesh, satGroup, line, labelEl, pos, color }});
       }});
 
+      // Responsive base camera distance so the full constellation fits on mobile, tablet, and desktop
+      function getBaseRadius() {{
+        const aspect = (shell.clientWidth || 1) / (shell.clientHeight || 1);
+        if (aspect < 0.95) return 16.2;
+        if (aspect < 1.25) return 14.0;
+        return 12.2;
+      }}
+
       // Resize handling
       function resize() {{
         const w = shell.clientWidth;
@@ -1110,8 +1139,14 @@ def render_home_page(base_url: str, skills: List[Dict[str, Any]]) -> str:
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
+        if (selectedCatId === "all") {{
+          targetSpherical.radius = getBaseRadius();
+        }}
       }}
       window.addEventListener("resize", resize);
+      if (typeof ResizeObserver !== "undefined") {{
+        new ResizeObserver(resize).observe(shell);
+      }}
       resize();
 
       // Pointer drag-orbit + click raycasting
@@ -1167,13 +1202,13 @@ def render_home_page(base_url: str, skills: List[Dict[str, Any]]) -> str:
         labelElements.forEach(el => el.classList.toggle("active", el.dataset.id === catId));
         if (catId === "all") {{
           lookAtTarget.set(0, 0, 0);
-          targetSpherical.radius = 11.8;
+          targetSpherical.radius = getBaseRadius();
           return;
         }}
         const target = domainNodes.find(n => n.id === catId);
         if (target) {{
           lookAtTarget.copy(target.pos).multiplyScalar(0.45);
-          targetSpherical.radius = 8.4;
+          targetSpherical.radius = Math.max(8.4, getBaseRadius() - 2.6);
           targetSpherical.theta = Math.atan2(target.pos.x, target.pos.z) + 0.35;
         }}
       }};
@@ -1191,14 +1226,14 @@ def render_home_page(base_url: str, skills: List[Dict[str, Any]]) -> str:
         targetSpherical.radius = Math.max(5.5, targetSpherical.radius - 1.5);
       }});
       document.getElementById("btn-zoom-out").addEventListener("click", () => {{
-        targetSpherical.radius = Math.min(18, targetSpherical.radius + 1.5);
+        targetSpherical.radius = Math.min(20, targetSpherical.radius + 1.5);
       }});
       document.getElementById("btn-reset-cam").addEventListener("click", () => {{
-        targetSpherical = {{ theta: 0.35, phi: 1.18, radius: 11.8 }};
+        targetSpherical = {{ theta: 0.35, phi: 1.18, radius: getBaseRadius() }};
         window.selectDomain("all");
       }});
 
-      // Projection helper for 2D labels
+      // Projection helper for 2D labels (clamped inside stage bounds so labels never clip)
       const projVec = new THREE.Vector3();
       function updateLabel(el, worldPos, yOffset = 0.72) {{
         const w = shell.clientWidth;
@@ -1211,8 +1246,10 @@ def render_home_page(base_url: str, skills: List[Dict[str, Any]]) -> str:
           return;
         }}
         el.style.display = "block";
-        const x = (projVec.x * 0.5 + 0.5) * w;
-        const y = (-projVec.y * 0.5 + 0.5) * h;
+        const rawX = (projVec.x * 0.5 + 0.5) * w;
+        const rawY = (-projVec.y * 0.5 + 0.5) * h;
+        const x = Math.max(56, Math.min(w - 56, rawX));
+        const y = Math.max(54, Math.min(h - 36, rawY));
         el.style.left = `${{x}}px`;
         el.style.top = `${{y}}px`;
       }}
