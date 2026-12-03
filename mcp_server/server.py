@@ -1,7 +1,8 @@
-"""Prompt Skills MCP Server.
+"""Shakthi MCP Server.
 
-Exposes reusable engineering, architecture, QA, UX, documentation, and MAO
-skills as MCP Tools, Prompts, and Resources over SSE / Streamable HTTP.
+Exposes reusable engineering, architecture, QA, UX, UI, documentation, and MAO
+skills as MCP Tools, Prompts, and Resources over Streamable HTTP (/mcp) and
+backwards-compatible SSE (/sse).
 """
 
 from __future__ import annotations
@@ -15,7 +16,13 @@ import yaml
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.middleware.cors import CORSMiddleware
+from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
+
+try:
+    from mcp_server.ui import render_home_page
+except ImportError:
+    from ui import render_home_page
 
 # Root directory containing the skills categories
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -80,6 +87,11 @@ def _scan_skills() -> Dict[str, Dict[str, Any]]:
             skill_name = skill_dir.name
             readme_md = skill_dir / "README.md"
             meta = _parse_skill_metadata(skill_md)
+            rel_files = sorted(
+                p.relative_to(skill_dir).as_posix()
+                for p in skill_dir.rglob("*")
+                if p.is_file() and "__pycache__" not in p.parts
+            )
 
             skills_map[skill_name] = {
                 "name": skill_name,
@@ -87,6 +99,8 @@ def _scan_skills() -> Dict[str, Dict[str, Any]]:
                 "path": str(skill_dir),
                 "skill_md_path": str(skill_md),
                 "has_readme": readme_md.is_file(),
+                "files": rel_files,
+                "file_count": len(rel_files),
                 "description": meta["description"],
                 "summary": meta["description"][:240] + ("..." if len(meta["description"]) > 240 else ""),
             }
@@ -274,66 +288,108 @@ def apply_skill(skill_name: str, context: Optional[str] = None) -> str:
 
 
 # ============================================================================
-# Custom Web Routes (Health, Info, Root)
+# Custom Web Routes (Health, Skill APIs, Interactive UI)
 # ============================================================================
 
+def _resolve_base_url(request: Request) -> str:
+    """Resolve the external base URL (respecting Render reverse-proxy headers)."""
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[0].strip()
+    host = (
+        request.headers.get("x-forwarded-host")
+        or request.headers.get("host")
+        or request.url.netloc
+    ).split(",")[0].strip()
+    if host:
+        return f"{proto}://{host}"
+    return str(request.base_url).rstrip("/")
+
+
 @mcp.custom_route("/health", methods=["GET"])
-async def health_check(request: Any) -> JSONResponse:
+async def health_check(request: Request) -> JSONResponse:
     """Health check endpoint for Render."""
     return JSONResponse({
         "status": "healthy",
         "service": "shakthi-mcp",
         "total_skills": len(SKILLS_REGISTRY),
+        "transports": ["streamable-http", "sse"],
+        "endpoints": {
+            "mcp": "/mcp",
+            "sse": "/sse",
+        },
     })
 
 
+@mcp.custom_route("/api/skills", methods=["GET"])
+async def api_list_skills(request: Request) -> JSONResponse:
+    """JSON catalog of all skills for the web UI."""
+    category = request.query_params.get("category")
+    items = [
+        {
+            "name": s["name"],
+            "category": s["category"],
+            "description": s["description"],
+            "has_readme": s["has_readme"],
+            "file_count": s["file_count"],
+        }
+        for s in sorted(SKILLS_REGISTRY.values(), key=lambda x: (x["category"], x["name"]))
+        if not category or s["category"].lower() == category.lower()
+    ]
+    return JSONResponse({"total": len(items), "skills": items})
+
+
+@mcp.custom_route("/api/skills/{name}", methods=["GET"])
+async def api_get_skill(request: Request) -> JSONResponse:
+    """JSON detail payload for a single skill."""
+    name = request.path_params.get("name", "")
+    if name not in SKILLS_REGISTRY:
+        return JSONResponse({"error": f"Skill '{name}' not found."}, status_code=404)
+
+    skill = SKILLS_REGISTRY[name]
+    data = get_skill(name)
+    data["files"] = skill["files"]
+    data["file_count"] = skill["file_count"]
+    return JSONResponse(data)
+
+
 @mcp.custom_route("/", methods=["GET"])
-async def root_index(request: Any) -> Response:
-    """Welcome page with connection instructions."""
-    categories = sorted(list({s["category"] for s in SKILLS_REGISTRY.values()}))
-    html = f"""<!DOCTYPE html>
-<html>
-<head>
-    <title>Shakthi MCP Server</title>
-    <style>
-        body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; max-width: 800px; margin: 40px auto; padding: 0 20px; color: #24292e; }}
-        h1 {{ color: #0366d6; }}
-        pre {{ background: #f6f8fa; padding: 16px; border-radius: 6px; overflow-x: auto; }}
-        code {{ background: #f6f8fa; padding: 2px 4px; border-radius: 3px; }}
-        .badge {{ display: inline-block; background: #2ea44f; color: white; padding: 3px 8px; border-radius: 12px; font-size: 12px; }}
-    </style>
-</head>
-<body>
-    <h1>Shakthi MCP Server <span class="badge">Active</span></h1>
-    <p>Central MCP Hub providing <strong>{len(SKILLS_REGISTRY)} skills</strong> across categories: <code>{', '.join(categories)}</code>.</p>
-
-    <h2>Endpoints</h2>
-    <ul>
-        <li><strong>SSE Connection:</strong> <code>/sse</code></li>
-        <li><strong>Health Check:</strong> <code>/health</code></li>
-    </ul>
-
-    <h2>How to Connect AI Clients</h2>
-    <p>Add this to your client configuration (Claude Code, Antigravity, Windsurf, Devin):</p>
-    <pre><code>{{
-  "mcpServers": {{
-    "shakthi-mcp": {{
-      "url": "https://&lt;your-render-service&gt;.onrender.com/sse"
-    }}
-  }}
-}}</code></pre>
-</body>
-</html>"""
+async def root_index(request: Request) -> Response:
+    """Interactive Shakthi MCP Skill Registry & Configurator UI."""
+    base_url = _resolve_base_url(request)
+    skills_payload = [
+        {
+            "name": s["name"],
+            "category": s["category"],
+            "description": s["description"],
+            "has_readme": s["has_readme"],
+            "file_count": s["file_count"],
+        }
+        for s in sorted(SKILLS_REGISTRY.values(), key=lambda x: (x["category"], x["name"]))
+    ]
+    html = render_home_page(base_url=base_url, skills=skills_payload)
     return Response(content=html, media_type="text/html")
 
 
-# Build Starlette ASGI app with Render-safe transport security (allows Render host headers)
+# Build Starlette ASGI app with Streamable HTTP (/mcp) + backwards-compatible SSE (/sse)
+# and Render-safe transport security (allows Render proxy host headers).
 security_settings = TransportSecuritySettings(enable_dns_rebinding_protection=False)
-app = mcp.sse_app(
+
+app = mcp.streamable_http_app(
+    streamable_http_path="/mcp",
+    stateless_http=True,
+    transport_security=security_settings,
+)
+
+# Mount legacy /sse and /messages routes alongside /mcp without breaking existing clients
+_sse_app = mcp.sse_app(
     sse_path="/sse",
     message_path="/messages",
     transport_security=security_settings,
 )
+_existing_paths = {getattr(r, "path", None) for r in app.routes}
+for _route in _sse_app.routes:
+    if getattr(_route, "path", None) not in _existing_paths:
+        app.routes.append(_route)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
