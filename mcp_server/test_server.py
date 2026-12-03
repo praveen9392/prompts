@@ -101,7 +101,7 @@ def test_prompts():
 
 
 def test_http_routes():
-    """Test /health and / endpoints via Starlette TestClient."""
+    """Test /health, /api/skills, dynamic URL injection on /, and /sse via Starlette TestClient."""
     client = TestClient(app)
 
     # Health endpoint
@@ -110,12 +110,35 @@ def test_http_routes():
     data = r_health.json()
     assert data["status"] == "healthy"
     assert data["service"] == "shakthi-mcp"
-    assert data["total_skills"] >= 13
+    assert data["total_skills"] >= 23
+    assert "streamable-http" in data["transports"]
+    assert "sse" in data["transports"]
 
-    # Root welcome page
-    r_root = client.get("/")
+    # Root welcome page with Render proxy headers -> dynamic URL
+    r_root = client.get(
+        "/",
+        headers={
+            "x-forwarded-proto": "https",
+            "x-forwarded-host": "shakthi-mcp.onrender.com",
+        },
+    )
     assert r_root.status_code == 200
-    assert "Shakthi MCP Server" in r_root.text
+    assert "Shakthi MCP" in r_root.text
+    assert "https://shakthi-mcp.onrender.com/mcp" in r_root.text
+
+    # JSON API: list & detail
+    r_api_list = client.get("/api/skills")
+    assert r_api_list.status_code == 200
+    assert r_api_list.json()["total"] >= 23
+
+    r_api_detail = client.get("/api/skills/clean-production-python")
+    assert r_api_detail.status_code == 200
+    detail = r_api_detail.json()
+    assert detail["name"] == "clean-production-python"
+    assert "SKILL.md" in detail["files"]
+
+    r_api_404 = client.get("/api/skills/nonexistent-skill-xyz")
+    assert r_api_404.status_code == 404
 
     # SSE endpoint streaming response
     with client.stream("GET", "/sse") as response:

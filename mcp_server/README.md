@@ -1,6 +1,6 @@
 # Shakthi MCP Server
 
-A remote MCP (Model Context Protocol) server that exposes all reusable skills from this repository to AI coding assistants (Claude Code, Antigravity, Windsurf, Devin) via standard **SSE (Server-Sent Events)**.
+A remote MCP (Model Context Protocol) server that exposes all reusable skills from this repository to AI coding assistants (Claude Code, Antigravity, Windsurf, Devin) via **Streamable HTTP (`/mcp`)** and backwards-compatible **SSE (`/sse`)**.
 
 ---
 
@@ -32,9 +32,10 @@ A remote MCP (Model Context Protocol) server that exposes all reusable skills fr
    uv run uvicorn server:app --host 0.0.0.0 --port 8000
    ```
    Endpoints available:
-   - Root page: `http://localhost:8000/`
+   - Interactive Skill Registry UI: `http://localhost:8000/`
    - Health check: `http://localhost:8000/health`
-   - MCP SSE: `http://localhost:8000/sse`
+   - MCP Streamable HTTP (Recommended): `http://localhost:8000/mcp`
+   - MCP Legacy SSE: `http://localhost:8000/sse`
 
 ---
 
@@ -60,12 +61,17 @@ A remote MCP (Model Context Protocol) server that exposes all reusable skills fr
 
 Once deployed, add the server to your agent's MCP configuration:
 
-### 1. Claude Code (`~/.claude/settings.json` or project `.claude/settings.json`)
+### 1. Claude Code (`~/.claude.json`, `.mcp.json`, or CLI)
+```bash
+claude mcp add --transport http shakthi-mcp https://shakthi-mcp.onrender.com/mcp
+```
+Or in JSON:
 ```json
 {
   "mcpServers": {
     "shakthi-mcp": {
-      "url": "https://shakthi-mcp.onrender.com/sse"
+      "type": "http",
+      "url": "https://shakthi-mcp.onrender.com/mcp"
     }
   }
 }
@@ -76,7 +82,7 @@ Once deployed, add the server to your agent's MCP configuration:
 {
   "mcpServers": {
     "shakthi-mcp": {
-      "url": "https://shakthi-mcp.onrender.com/sse"
+      "serverUrl": "https://shakthi-mcp.onrender.com/mcp"
     }
   }
 }
